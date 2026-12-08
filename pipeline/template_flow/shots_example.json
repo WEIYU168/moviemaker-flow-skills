@@ -9,6 +9,7 @@
   "shots": [
     {
       "shot_id": "S01",
+      "scene": "classroom",
       "first_frame": "first/S01.png",
       "first_frame_prompt": "Create 1 image (16:9): Medium shot of a friendly Taiwanese high school teacher in a warm sunlit classroom standing in front of a green chalkboard, natural expression, clean composition, no text on chalkboard, realistic cinematic lighting.",
       "audio_mode": "flow_native",
@@ -17,6 +18,9 @@
     },
     {
       "shot_id": "S02",
+      "scene": "classroom",
+      "transition": "dissolve",
+      "transition_sec": 0.25,
       "first_frame": "first/S02.png",
       "first_frame_prompt": "Create 1 image (16:9): Close-up of a teacher's hand holding white chalk hovering just before drawing on a clean green chalkboard, warm daylight, shallow depth of field, no text yet.",
       "audio_mode": "flow_native",

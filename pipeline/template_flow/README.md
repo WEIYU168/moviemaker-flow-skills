@@ -15,6 +15,8 @@ python flow/flow_stage.py stage path\to\S01.png
 # 3. 明確指定從 Downloads 下載的 MP4，先驗證再原子搬移歸檔
 python flow/flow_stage.py collect --file "$env:USERPROFILE\Downloads\<下載檔名>.mp4" --out work/S01/flow_raw.mp4
 
-# 4. 所有鏡頭歸檔為 work/<shot_id>/flow_raw.mp4 後，組裝 1080p 成片（燒字幕、-16 LUFS）、手機版與 1fps 審查總表
-python pipeline/template_flow/assemble_flow.py pipeline/template_flow/shots_example.json --work-dir work --out-dir cut
+# 4. 所有鏡頭歸檔為 work/<shot_id>/flow_raw.mp4 後，組裝 1080p 成片（燒字幕、-16 LUFS、自動平滑轉場與單曲／多段劇情 BGM 自動壓低混音）、手機版與 1fps 審查總表
+python pipeline/template_flow/assemble_flow.py pipeline/template_flow/shots_example.json --work-dir work --out-dir cut [--bgm audio/bgm.wav --bgm-vol 0.22]
+# （預設 --transition-mode auto：跨場漸黑 fadeblack 0.50s＋同場安全區柔切 dissolve 0.25s；改純硬切加 --transition-mode none）
+# （推薦在 shots.json 頂層用 "bgm_cues": [{"from_shot":"INTRO","to_shot":"S04","file":"audio/cue1.wav","mood":"懸疑"}, {"from_shot":"S05","to_shot":"S06","file":"none"}, ...] 依劇情多段換曲，腳本會自動對齊真實時間碼並交叉淡入淡出）
 ```

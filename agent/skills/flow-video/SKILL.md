@@ -71,6 +71,7 @@ description: 使用官方 chrome-devtools MCP 操作 Google Flow（flow.google.c
    - **露嘴對白**：寫清楚台灣口音國語、說話情緒、說完微停閉嘴，例：`Immediately speaks cheerfully in natural Taiwanese Mandarin while gesturing gently: 「這題其實超簡單！」 then holds a warm calm smile.`
    - **旁白／不露嘴鏡頭**：若本鏡不露臉但需要聲音，直接在提示詞指定由 Flow 生成乾淨旁白與環境音，例：`From the first beat, an off-screen Taiwanese Mandarin narrator speaks calmly and clearly: 「拆成三步就看懂。」 Subtle classroom chalk sound and ambient room tone, nobody on screen speaks.`
    - **純音效空景**：明確描述環境聲與動作音，並註明 `no spoken dialogue`。
+   - **鏡頭尾韻與銜接動作（防切換生硬）**：不要讓角色一講完瞬間僵住成靜止蠟像，在句末加入自然的微動態延伸（如 `soft subtle breathing and slow ambient camera push-in`），且同場景接鏡善用編輯器的「**儲存影格**」存下上一鏡末幀當下一鏡首幀，或運用 Flow 首尾雙影格做動作連戲。
 5. 點擊生成；看到「要開始生成這 1 部影片嗎？這會消耗 X 點。」且已獲使用者授權時，點單次「**核准**」（不點「一律核准」）。
 6. 以 `schedule`（每次 30–45 秒，**禁止使用 shell sleep**）等待生成完成，看到「在編輯器中開啟影片」後點進編輯器。
 7. 點「下載媒體」→ 選 **`1080p 已提升畫質`**（需逐鏡串行下載，不可同時升畫質；無反應時可用 `list_network_requests(resourceTypes=["media"])` 檢查網路串流）。
@@ -84,11 +85,29 @@ description: 使用官方 chrome-devtools MCP 操作 Google Flow（flow.google.c
 
 ---
 
-## 4. 第三階段：純 `ffmpeg` 單次濾鏡組裝與自審
+## 4. 第三階段：純 `ffmpeg` 單次濾鏡組裝、流暢轉場與自審
 
-1. 所有鏡頭歸檔為 `<work_dir>/<shot_id>/flow_raw.mp4` 後，執行純 `ffmpeg` 組裝（**單次濾鏡 `concat` 無縫串接**，可一次帶入 `--intro`／`--outro` 避免二次壓製產生頓挫，統一 1920×1080 @ 24fps CFR、−16 LUFS 響度正規化、燒錄字幕、輸出 1080p 成片／720p 手機版／`review_1fps.jpg` 審查總表）：
+1. 所有鏡頭歸檔為 `<work_dir>/<shot_id>/flow_raw.mp4` 後，執行純 `ffmpeg` 組裝（**單次濾鏡無縫串接＋智能平滑轉場**）：
+   - 預設啟用 `--transition-mode auto`：自動比對相鄰鏡頭跨場明暗色差與 `shots.json` 欄位（可選 `"scene"`、`"transition"`：`cut`／`dissolve`／`fadeblack`／`smoothleft` 等、`"transition_sec"`），**跨場自動 `fadeblack` 漸黑消弭閃白衝擊、同場自動安全 `dissolve`（0.25s）＋音訊 `acrossfade` 消弭底噪斷層**，且以語音活性窗口保護對白絕不被吃字，並於轉場重疊區間自動避開字幕重影。
+   - **依劇情分段背景音樂（BGM Cue Sheet）與自動壓低混音（防一曲到底單調、防蓋過對白）**：
+     - 建議依劇本情緒段落規劃 **2–4 段不同氛圍的聲音**（例如：懸疑夜戲 → 輕快喜劇 → 急迫危機 → 刻意靜音留白／低沉尾韻），以 `media-use`（已登入 HyperFrames / HeyGen 免費音樂庫）分別依段落情緒取曲（記得每用一次同一語句提醒使用者使用紀錄）：
+       `npx hyperframes media-use resolve --type bgm --intent "<段落氛圍英文關鍵詞>" --project <專案目錄> --json`
+       另存至 `<片>/audio/bgm_cue1.wav`、`bgm_cue2.wav`…；短促情緒過場（如震動、警訊、反轉留白）也可直接配 `"file": "none"` 做純環境靜音停拍。
+     - 於 `shots.json` 頂層寫入 **`"bgm_cues"`** 陣列（推薦用鏡號區間 `"from_shot"`／`"to_shot"`，由 `assemble_flow.py` 自動對齊 `xfade` 後的真實時間碼；亦可填 `"start"`／`"end"` 秒數、`"vol"`、`"crossfade"` 預設 `1.2s` 與 `"mood"` 備註）：
+       ```json
+       "bgm_vol": 0.22,
+       "bgm_cues": [
+         {"from_shot": "INTRO", "to_shot": "S04", "file": "audio/cue1_mystery.wav", "vol": 0.20, "mood": "深夜懸疑"},
+         {"from_shot": "S05",   "to_shot": "S10", "file": "audio/cue2_comedy.wav",  "vol": 0.22, "crossfade": 1.2, "mood": "校園輕喜劇"},
+         {"from_shot": "S11",   "to_shot": "S12", "file": "none", "mood": "關鍵驚呼前靜音留白"},
+         {"from_shot": "S13",   "to_shot": "S17", "file": "audio/cue3_omen.wav",    "vol": 0.24, "mood": "預兆收尾"}
+       ]
+       ```
+       （單首背景音樂仍相容頂層 `"bgm": "audio/bgm.wav"` 或 `--bgm <路徑>`。）
+     - `assemble_flow.py` 會依各段起訖自動無縫 `acrossfade` 循環、各段交界以 `crossfade` 平滑漸變（接 `"none"` 留白時各自淡出淡入）、對齊基準響度並微挖人聲頻段（`highpass 70Hz`＋`2.2 kHz -3 dB`）、以前景原音作 **`sidechaincompress` 自動壓低（開口自動退讓約 5–7 dB，靜默與過場自然回升）**，最後再統一收至 `−16 LUFS`；片頭 `0.6s` 淡入、片尾 `2.2s` 淡出。
+   - 若刻意需要純硬切節奏，可加上 `--transition-mode none` 或於特定鏡寫 `"transition": "cut"`；若要停用 `shots.json` 內的全部背景音樂（含 `bgm_cues`）可傳 `--bgm none`。
    ```powershell
-   python pipeline/template_flow/assemble_flow.py <shots.json> --work-dir <work_dir> --out-dir <out_dir> [--intro <片頭圖或片> --outro <片尾圖或片>]
+   python pipeline/template_flow/assemble_flow.py <shots.json> --work-dir <work_dir> --out-dir <out_dir> [--intro <片頭圖或片> --outro <片尾圖或片>] [--bgm <bgm檔>]
    ```
 2. 對**單鏡原始檔**與**最終實際交付的 1080p 成片（含片頭尾）**執行完整自審：
    ```powershell
