@@ -115,3 +115,13 @@ description: 使用官方 chrome-devtools MCP 操作 Google Flow（flow.google.c
    tools\preflight.cmd check <out_dir>\<最終成片>_1080p.mp4          # 含規格、-16 LUFS、跳過剪接點的頓挫篩檢
    ```
    並逐格檢視 `review_1fps.jpg` 與開聲實播確認畫面、尾音緩衝、字幕同步無誤後再交片。
+
+## 5. 實戰踩雷速查（完整版見 `docs/08_實戰踩雷_短劇四集.md`）
+
+- **特殊肢體數量的生物**（四角鹿等）：寫出結構（左右各兩根、一高一低），掛正面清楚的定妝圖；用正面或斜前方，不用純側面。首幀逐隻數過才送影片，影片抽格再數一次。
+- **台詞**：長鏡短句寫 `says it exactly once, then closes his mouth`；生僻字念錯就改用字，不靠重生。
+- **內容政策**被擋會退點：改成平實的動作描述再送。
+- **chrome-devtools 全部逾時**：請使用者按「允許遠端偵錯」或重開 Chrome。
+- **1080p 下載**要 60–80 秒；先查 Downloads 的修改時間再判定失敗。
+- **秒數滑桿**：`input[type=range]` 值＝秒數−3。
+- **配樂**：取曲後先量平均音量，太小聲的換曲或單段調高 `vol`。
